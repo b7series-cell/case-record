@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report an error | Case Record</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Report an error on this site.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="report">
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="brand" href="index.html">Case Record</a><nav aria-label="Main"><a href="index.html">Board</a><a href="people.html">People</a><a href="about.html">About</a></nav></header>
+<main id="main" tabindex="-1">
+<div class="intro"><h1>Report an error</h1><p>Tell us what is wrong and we will check it against the sources.</p></div>
+<p class="off"><b>The form is not connected yet.</b> Reports cannot be sent for now.</p><noscript><p class="off">This form needs JavaScript to send a report.</p></noscript>
+<form id="report" data-send="" novalidate>
+<label for="page">Page<input id="page" name="page" type="text" maxlength="200" required autocomplete="off"></label>
+<label for="wrong">What is wrong<textarea id="wrong" name="wrong" rows="6" maxlength="3000" required></textarea></label>
+<label for="source">Link to a source (optional)<input id="source" name="source" type="url" inputmode="url" maxlength="500" placeholder="https://" autocomplete="off"></label>
+<label for="email">Your email (optional, only if you want a reply)<input id="email" name="email" type="email" inputmode="email" maxlength="254" autocomplete="email"></label>
+<div class="trap" aria-hidden="true"><label for="website">Leave this empty<input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+<p class="quiet">Reports are sent through Google to the site owner by email. That includes your email address if you add it. The site owner uses it to check the error and to reply. Nothing you write appears on this site.</p>
+</form>
+<p id="said" role="status" tabindex="-1"></p>
+</main>
+<footer><p>A listing here is not a finding that anyone did wrong. Each page says where the matter stands and when we last checked.</p><p>Early version. Being on this site is not a finding of guilt.</p></footer>
+</body>
+</html>
