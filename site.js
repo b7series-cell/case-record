@@ -5,7 +5,7 @@ const memory = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) ?? l
 const split = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
 function home() {
-  const form = $("#find"), said = $("#said"), more = $("#more"), rows = $$(".rows li"), groups = $$(".groups button"), step = 20, keys = ["stage", "office", "state", "party"];
+  const form = $("#find"), said = $("#said"), more = $("#more"), cards = $$(".card").map(el => ({ el, items: $$(".case li", el) })), rows = cards.flatMap(c => c.items), groups = $$(".groups button"), list = $(".cards"), step = 20, keys = ["stage", "office", "state", "party"];
   const named = new URLSearchParams(location.search).get("group"), hash = location.hash.slice(1);
   let save = memory.get("board") ?? {}, group, shown;
   // An address that names a stage or a group is a fresh start. Otherwise the reader's own place comes back.
@@ -13,7 +13,7 @@ function home() {
   else if (named !== null && named !== save.group) save = {};
   const pick = g => { group = groups.some(x => x.dataset.group === g) ? g : ""; };
   const full = () => { const x = groups.find(x => x.dataset.group === group); return x.getAttribute("aria-label") ?? x.textContent; };
-  const count = n => `${n} ${n === 1 ? "case" : "cases"}`;
+  const count = hits => { const n = hits.reduce((a, c) => a + c.fit.length, 0); return `${hits.length} ${hits.length === 1 ? "person" : "people"}, ${n} ${n === 1 ? "case" : "cases"}`; };
   const keep = () => memory.set(() => sessionStorage, "board", { y: scrollY, shown, group, q: form.q.value, ...Object.fromEntries(keys.map(k => [k, form[k].value])) });
   // The group stays in the address, so it can be shared and going back keeps it.
   const address = () => { const u = new URL(location.href); u.hash = ""; group ? u.searchParams.set("group", group) : u.searchParams.delete("group"); history.replaceState(null, "", u.href.replace(/#$/, "")); };
@@ -21,12 +21,16 @@ function home() {
   function find() {
     const q = split(form.q.value), want = keys.filter(k => form[k].value), busy = q.length || want.length;
     const fits = (r, skip) => (!group || r.dataset.group === group) && want.every(k => k === skip || r.dataset[k].split("|").includes(form[k].value)) && q.every(w => r.dataset.text.includes(w));
-    const hits = rows.filter(r => fits(r)), pool = rows.filter(r => fits(r, "stage")), left = hits.length - shown;
-    rows.forEach(r => r.hidden = true);
-    hits.slice(0, shown).forEach(r => r.hidden = false);
+    // A card shows that person's newest matter that fits, and the cards follow those dates.
+    for (const c of cards) c.fit = c.items.filter(r => fits(r));
+    const hits = cards.filter(c => c.fit.length).sort((a, b) => a.fit[0].dataset.at < b.fit[0].dataset.at ? 1 : a.fit[0].dataset.at > b.fit[0].dataset.at ? -1 : 0);
+    const pool = rows.filter(r => fits(r, "stage")), left = hits.length - shown;
+    for (const c of cards) c.el.hidden = true;
+    hits.forEach((c, n) => { c.el.hidden = n >= shown; c.el.dataset.group = c.fit[0].dataset.group; c.items.forEach(r => r.hidden = r !== c.fit[0]); });
+    if (hits.some((c, n) => list.children[n] !== c.el)) list.prepend(...hits.map(c => c.el));
     for (const o of form.stage.options) o.textContent = `${o.dataset.name} (${pool.filter(r => !o.value || r.dataset.stage === o.value).length})`;
     groups.forEach(x => x.setAttribute("aria-pressed", x.dataset.group === group));
-    said.textContent = !group && !busy ? "" : (group ? `${full()}: ` : "") + (hits.length ? `${count(hits.length)}${busy ? " found" : ""}` : busy ? "no match. Try a last name, a state or a topic." : "no cases in this group.");
+    said.textContent = !group && !busy ? "" : (group ? `${full()}: ` : "") + (hits.length ? `${count(hits)}${busy ? " found" : ""}` : busy ? "no match. Try a last name, a state or a topic." : "no cases in this group.");
     if (!group) said.textContent = said.textContent.replace(/^n/, "N");
     $("#on").textContent = want.length ? ` (${want.length})` : "";
     $("button[type=reset]", form).hidden = !busy;
@@ -35,12 +39,12 @@ function home() {
     return hits;
   }
   const fresh = () => { shown = step; find(); keep(); };
-  more.addEventListener("click", () => { const from = shown; shown += step; $("a", find()[from]).focus({ preventScroll: true }); keep(); });
+  more.addEventListener("click", () => { const from = shown; shown += step; $("a", find()[from].el).focus({ preventScroll: true }); keep(); });
   $(".groups").addEventListener("click", e => {
     const x = e.target.closest("button");
     if (!x) return;
     pick(x.dataset.group); address(); fresh();
-    said.textContent ||= `All: ${count(rows.length)}`;
+    said.textContent ||= `All: ${count(cards)}`;
   });
   form.addEventListener("input", fresh);
   form.addEventListener("submit", e => { e.preventDefault(); form.q.blur(); });
@@ -49,13 +53,16 @@ function home() {
   $("#filter").addEventListener("click", () => open($("#opts").hidden));
   addEventListener("hashchange", () => { if ([...form.stage.options].some(o => o.value && "#" + o.value === location.hash)) { form.stage.value = location.hash.slice(1); address(); open(true); fresh(); } });
 
+  const search = () => { if (location.hash !== "#q") return; address(); scrollTo(0, 0); form.q.focus(); };
+  addEventListener("hashchange", search);
   form.hidden = $(".groups").hidden = false;
   for (const k of ["q", ...keys]) if (save[k]) form[k].value = save[k];
   pick(named ?? save.group ?? ""); shown = save.shown ?? step;
   address(); open(keys.some(k => form[k].value)); find();
   history.scrollRestoration = "manual";
   const back = () => { if (save.y) scrollTo(0, save.y); };
-  back(); document.fonts.ready.then(back);
+  const wanted = hash === "q";
+  if (wanted) form.q.focus(); else { back(); document.fonts.ready.then(back); }
   addEventListener("scroll", () => { clearTimeout(home.t); home.t = setTimeout(keep, 120); }, { passive: true });
   addEventListener("pagehide", keep);
 }
@@ -125,6 +132,7 @@ function report() {
   });
 }
 
+$("#find-link").hidden = false;  // Search needs this script.
 const kind = document.body.className;
 if (kind === "home") home(); else if (kind === "person") person(); else if (kind === "people") names(); else if (kind === "report") report();
 

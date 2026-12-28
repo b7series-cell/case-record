@@ -9,4 +9,4 @@ The pages are plain HTML, CSS and JavaScript, with no trackers and no outside fi
 ## Credits
 
 - Photos: official portraits or freely licensed photos from Wikimedia Commons. The About page and each person's page list the author and license. Some photos were cropped.
-- Typeface: Gabarito, under the SIL Open Font License 1.1. See `fonts/OFL.txt`.
+- Typeface: Archivo, under the SIL Open Font License 1.1. See `fonts/OFL.txt`.
