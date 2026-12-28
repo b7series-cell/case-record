@@ -3,121 +3,66 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 // Storage can be off in private mode. The page still works, it just forgets.
 const memory = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) ?? localStorage.getItem(k)); } catch { return null; } }, set(box, k, v) { try { box().setItem(k, JSON.stringify(v)); } catch { /* not saved */ } } };
 const split = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-const quietScroll = matchMedia("(prefers-reduced-motion: reduce)");
 
 function home() {
-  const board = $(".board"), cols = $$(".col"), tabs = $$(".tabs a"), form = $("#find"), said = $("#said"), latest = $(".latest"), row = $(".tabs");
-  const slides = matchMedia("(max-width: 47.99rem)");
-  const save = memory.get("board") ?? {}, opened = new Set(save.opened);
-  // On a phone a long stage starts with its 8 newest people. The number is also in style.css.
-  const most = 8, extra = new Map();
-  let at = 0, wait, goal = null;  // goal: the tab just tapped, while the board slides to it
-  form.hidden = false;
-
-  // On a phone the board is as tall as the stage on show, so a short stage leaves no gap below it.
-  const fit = (...i) => { board.style.height = slides.matches ? `${Math.max(...i.filter(n => cols[n]).map(n => cols[n].offsetHeight))}px` : ""; };
-  const keep = () => { memory.set(() => localStorage, "board.stage", cols[at].id); memory.set(() => sessionStorage, "board", { y: scrollY, opened: [...opened], q: form.q.value, office: form.office.value, state: form.state.value, party: form.party.value }); };
-  function mark(i) {
-    at = i;
-    tabs.forEach((t, n) => { t.classList.toggle("on", n === i); n === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current"); });
-    const t = tabs[i];
-    row.scrollTo({ left: t.offsetLeft - (row.clientWidth - t.offsetWidth) / 2, behavior: quietScroll.matches ? "auto" : "smooth" });
-  }
-  const top = () => { const y = board.getBoundingClientRect().top + scrollY - row.offsetHeight; if (scrollY > y) scrollTo(0, y); };
-  function show(i, jump) {
-    const from = at;
-    mark(i); fit(from, i);
-    const moving = !jump && slides.matches && !quietScroll.matches;
-    board.scrollTo({ left: slides.matches ? i * board.clientWidth : cols[i].offsetLeft - board.offsetLeft, behavior: jump || quietScroll.matches ? "instant" : "smooth" });
-    goal = moving ? i : null;
-    if (!moving) fit(i);
-    if (!jump) top();
-    keep();
-  }
-  row.addEventListener("click", e => { const i = tabs.indexOf(e.target.closest("a")); if (i >= 0) { e.preventDefault(); show(i); } });
-  // Browsers should settle on a stage by themselves. When one stops between two, finish the slide.
-  let touching = false;
-  const settled = () => {
-    if (touching || !slides.matches) return;
-    const w = board.clientWidth, x = board.scrollLeft, i = goal ?? Math.min(cols.length - 1, Math.round(x / w));
-    if (i !== at) { mark(i); top(); }
-    if (Math.abs(x - i * w) > 1) return board.scrollTo({ left: i * w, behavior: quietScroll.matches ? "instant" : "smooth" });
-    goal = null; fit(at); keep();
-  };
-  const later = () => { clearTimeout(wait); wait = setTimeout(settled, 110); };
-  board.addEventListener("touchstart", () => { touching = true; goal = null; }, { passive: true });
-  for (const t of ["touchend", "touchcancel"]) board.addEventListener(t, e => { touching = e.touches.length > 0; later(); }, { passive: true });
-  board.addEventListener("scroll", () => {
-    if (!slides.matches) return;
-    const x = board.scrollLeft / board.clientWidth;
-    if (x % 1) fit(Math.floor(x), Math.ceil(x), at);
-    later();
-  }, { passive: true });
-
-  for (const col of cols) {
-    const people = $$(".card", col), n = people.length - most;
-    if (n < 4) continue;  // Not worth a tap.
-    const x = document.createElement("button");
-    x.type = "button"; x.className = "rest"; x.textContent = `Show ${n} more`;
-    x.onclick = () => { opened.add(col.id); find(); $("a", people[most]).focus({ preventScroll: true }); keep(); };
-    $("ul", col).after(x); extra.set(col, x);
-  }
+  const form = $("#find"), said = $("#said"), more = $("#more"), rows = $$(".rows li"), groups = $$(".groups button"), step = 20, keys = ["stage", "office", "state", "party"];
+  const named = new URLSearchParams(location.search).get("group"), hash = location.hash.slice(1);
+  let save = memory.get("board") ?? {}, group, shown;
+  // An address that names a stage or a group is a fresh start. Otherwise the reader's own place comes back.
+  if (hash && [...form.stage.options].some(o => o.value === hash)) save = { stage: hash };
+  else if (named !== null && named !== save.group) save = {};
+  const pick = g => { group = groups.some(x => x.dataset.group === g) ? g : ""; };
+  const full = () => { const x = groups.find(x => x.dataset.group === group); return x.getAttribute("aria-label") ?? x.textContent; };
+  const count = n => `${n} ${n === 1 ? "case" : "cases"}`;
+  const keep = () => memory.set(() => sessionStorage, "board", { y: scrollY, shown, group, q: form.q.value, ...Object.fromEntries(keys.map(k => [k, form[k].value])) });
+  // The group stays in the address, so it can be shared and going back keeps it.
+  const address = () => { const u = new URL(location.href); u.hash = ""; group ? u.searchParams.set("group", group) : u.searchParams.delete("group"); history.replaceState(null, "", u.href.replace(/#$/, "")); };
 
   function find() {
-    const q = split(form.q.value), want = ["office", "state", "party"].filter(k => form[k].value), busy = q.length || want.length, hits = [];
-    cols.forEach((col, n) => {
-      let found = 0;
-      for (const card of $$(".card", col)) {
-        const fits = want.every(k => card.dataset[k].split("|").includes(form[k].value)), news = $$(".news", card);
-        const match = news.filter(x => q.every(w => card.dataset.text.includes(w) || x.dataset.text.includes(w)));
-        card.hidden = !(fits && match.length);
-        news.forEach(x => x.hidden = x !== (match[0] ?? news[0]));
-        // A name finds everything that person has at this stage. A topic finds only the matters about it.
-        if (!card.hidden) found += match.length;
-      }
-      hits.push(found);
-      const b = $("b", tabs[n]);
-      b.textContent = busy ? found : b.dataset.n;
-      tabs[n].classList.toggle("off", busy > 0 && !found);
-    });
-    const names = hits.flatMap((n, i) => n ? [[i, n]] : []);
-    cols.forEach((col, n) => {
-      const none = $(".none", col), empty = !$(".card", col);
-      none.hidden = !empty && hits[n] > 0;
-      $$("button", none).forEach(x => x.remove());
-      if (busy && !hits[n]) for (const [i, k] of names) { const x = document.createElement("button"); x.type = "button"; x.textContent = `${$("span", tabs[i]).textContent}: ${k}`; x.onclick = () => { show(i); tabs[i].focus({ preventScroll: true }); }; none.append(x); }
-    });
-    said.textContent = !busy ? "" : names.length ? `Matches: ${names.map(([i, k]) => `${$("span", tabs[i]).textContent} ${k}`).join(", ")}` : "No match at any stage. Try a last name, a state or a topic.";
+    const q = split(form.q.value), want = keys.filter(k => form[k].value), busy = q.length || want.length;
+    const fits = (r, skip) => (!group || r.dataset.group === group) && want.every(k => k === skip || r.dataset[k].split("|").includes(form[k].value)) && q.every(w => r.dataset.text.includes(w));
+    const hits = rows.filter(r => fits(r)), pool = rows.filter(r => fits(r, "stage")), left = hits.length - shown;
+    rows.forEach(r => r.hidden = true);
+    hits.slice(0, shown).forEach(r => r.hidden = false);
+    for (const o of form.stage.options) o.textContent = `${o.dataset.name} (${pool.filter(r => !o.value || r.dataset.stage === o.value).length})`;
+    groups.forEach(x => x.setAttribute("aria-pressed", x.dataset.group === group));
+    said.textContent = !group && !busy ? "" : (group ? `${full()}: ` : "") + (hits.length ? `${count(hits.length)}${busy ? " found" : ""}` : busy ? "no match. Try a last name, a state or a topic." : "no cases in this group.");
+    if (!group) said.textContent = said.textContent.replace(/^n/, "N");
     $("#on").textContent = want.length ? ` (${want.length})` : "";
     $("button[type=reset]", form).hidden = !busy;
-    latest.hidden = busy > 0;
-    // A search looks at everyone, so nothing is held back then.
-    for (const [col, x] of extra) { const cut = !busy && !opened.has(col.id); col.classList.toggle("cut", cut); x.hidden = !cut; }
-    fit(at);
+    more.hidden = left <= 0;
+    more.textContent = `Show ${Math.min(step, left)} more`;
+    return hits;
   }
-  form.addEventListener("input", () => { find(); keep(); });
+  const fresh = () => { shown = step; find(); keep(); };
+  more.addEventListener("click", () => { const from = shown; shown += step; $("a", find()[from]).focus({ preventScroll: true }); keep(); });
+  $(".groups").addEventListener("click", e => {
+    const x = e.target.closest("button");
+    if (!x) return;
+    pick(x.dataset.group); address(); fresh();
+    said.textContent ||= `All: ${count(rows.length)}`;
+  });
+  form.addEventListener("input", fresh);
   form.addEventListener("submit", e => { e.preventDefault(); form.q.blur(); });
-  form.addEventListener("reset", () => setTimeout(() => { find(); keep(); form.q.focus(); }));
-
-  for (const k of ["q", "office", "state", "party"]) if (save[k]) form[k].value = save[k];
-  const open = yes => { $("#opts").hidden = !yes; $("#filter").setAttribute("aria-expanded", yes); fit(at); };
+  form.addEventListener("reset", () => setTimeout(() => { fresh(); form.q.focus(); }));
+  const open = yes => { $("#opts").hidden = !yes; $("#filter").setAttribute("aria-expanded", yes); };
   $("#filter").addEventListener("click", () => open($("#opts").hidden));
-  open(!!(save.office || save.state || save.party));
-  find();
-  const stage = () => Math.max(0, cols.findIndex(c => c.id === (location.hash.slice(1) || memory.get("board.stage"))));
+  addEventListener("hashchange", () => { if ([...form.stage.options].some(o => o.value && "#" + o.value === location.hash)) { form.stage.value = location.hash.slice(1); address(); open(true); fresh(); } });
+
+  form.hidden = $(".groups").hidden = false;
+  for (const k of ["q", ...keys]) if (save[k]) form[k].value = save[k];
+  pick(named ?? save.group ?? ""); shown = save.shown ?? step;
+  address(); open(keys.some(k => form[k].value)); find();
   history.scrollRestoration = "manual";
-  const settle = () => { show(stage(), true); if (save.y) scrollTo(0, save.y); };
-  settle();
-  // The address may name a stage once. After that, the reader's own place wins.
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-  document.fonts.ready.then(() => { fit(at); if (save.y) scrollTo(0, save.y); });
+  const back = () => { if (save.y) scrollTo(0, save.y); };
+  back(); document.fonts.ready.then(back);
   addEventListener("scroll", () => { clearTimeout(home.t); home.t = setTimeout(keep, 120); }, { passive: true });
   addEventListener("pagehide", keep);
-  addEventListener("resize", () => { if (slides.matches) board.scrollTo({ left: at * board.clientWidth, behavior: "instant" }); fit(at); });
 }
 
 function person() {
   const cells = $$(".mini a"), rows = $$(".matters li"), title = $("#list");
+  if (!cells.length) return;  // One matter needs no stage picker.
   const draw = () => {
     const on = cells.find(c => c.hash === location.hash) ?? cells[0], s = on.dataset.stage;
     cells.forEach(c => { c.classList.toggle("on", c === on); c === on ? c.setAttribute("aria-current", "true") : c.removeAttribute("aria-current"); });
