@@ -1,6 +1,6 @@
 # Case Record
 
-A plain website that shows where misconduct matters involving U.S. elected officials stand, newest first. It covers every party under the same rules.
+A plain website that shows where misconduct matters involving U.S. presidents, vice presidents, cabinet members, members of Congress, candidates for those offices, and governors stand, newest first. It covers every party under the same rules.
 
 A listing is not a finding that anyone did wrong. Each page gives the stage, the date we last checked, the person's response and the sources. The About page explains the rules, the stages and corrections.
 
