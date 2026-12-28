@@ -8,13 +8,15 @@ const quietScroll = matchMedia("(prefers-reduced-motion: reduce)");
 function home() {
   const board = $(".board"), cols = $$(".col"), tabs = $$(".tabs a"), form = $("#find"), said = $("#said"), latest = $(".latest"), row = $(".tabs");
   const slides = matchMedia("(max-width: 47.99rem)");
-  const save = memory.get("board") ?? {};
+  const save = memory.get("board") ?? {}, opened = new Set(save.opened);
+  // On a phone a long stage starts with its 8 newest people. The number is also in style.css.
+  const most = 8, extra = new Map();
   let at = 0, wait, goal = null;  // goal: the tab just tapped, while the board slides to it
   form.hidden = false;
 
   // On a phone the board is as tall as the stage on show, so a short stage leaves no gap below it.
   const fit = (...i) => { board.style.height = slides.matches ? `${Math.max(...i.filter(n => cols[n]).map(n => cols[n].offsetHeight))}px` : ""; };
-  const keep = () => { memory.set(() => localStorage, "board.stage", cols[at].id); memory.set(() => sessionStorage, "board", { y: scrollY, q: form.q.value, office: form.office.value, state: form.state.value, party: form.party.value }); };
+  const keep = () => { memory.set(() => localStorage, "board.stage", cols[at].id); memory.set(() => sessionStorage, "board", { y: scrollY, opened: [...opened], q: form.q.value, office: form.office.value, state: form.state.value, party: form.party.value }); };
   function mark(i) {
     at = i;
     tabs.forEach((t, n) => { t.classList.toggle("on", n === i); n === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current"); });
@@ -52,6 +54,15 @@ function home() {
     later();
   }, { passive: true });
 
+  for (const col of cols) {
+    const people = $$(".card", col), n = people.length - most;
+    if (n < 4) continue;  // Not worth a tap.
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "rest"; x.textContent = `Show ${n} more`;
+    x.onclick = () => { opened.add(col.id); find(); $("a", people[most]).focus({ preventScroll: true }); keep(); };
+    $("ul", col).after(x); extra.set(col, x);
+  }
+
   function find() {
     const q = split(form.q.value), want = ["office", "state", "party"].filter(k => form[k].value), busy = q.length || want.length, hits = [];
     cols.forEach((col, n) => {
@@ -80,6 +91,8 @@ function home() {
     $("#on").textContent = want.length ? ` (${want.length})` : "";
     $("button[type=reset]", form).hidden = !busy;
     latest.hidden = busy > 0;
+    // A search looks at everyone, so nothing is held back then.
+    for (const [col, x] of extra) { const cut = !busy && !opened.has(col.id); col.classList.toggle("cut", cut); x.hidden = !cut; }
     fit(at);
   }
   form.addEventListener("input", () => { find(); keep(); });
@@ -169,3 +182,6 @@ function report() {
 
 const kind = document.body.className;
 if (kind === "home") home(); else if (kind === "person") person(); else if (kind === "people") names(); else if (kind === "report") report();
+
+// A poll leaves the page after 90 days, even if the site was not built again.
+for (const x of document.querySelectorAll("[data-until]")) if (x.dataset.until < new Date().toISOString().slice(0, 10)) x.remove();
