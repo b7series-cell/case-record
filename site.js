@@ -53,16 +53,18 @@ function home() {
   $("#filter").addEventListener("click", () => open($("#opts").hidden));
   addEventListener("hashchange", () => { if ([...form.stage.options].some(o => o.value && "#" + o.value === location.hash)) { form.stage.value = location.hash.slice(1); address(); open(true); fresh(); } });
 
-  const search = () => { if (location.hash !== "#q") return; address(); scrollTo(0, 0); form.q.focus(); };
+  const search = () => { if (location.hash !== "#q") return; address(); $("#latest").scrollIntoView(); form.q.focus({ preventScroll: true }); };
   addEventListener("hashchange", search);
   form.hidden = $(".groups").hidden = false;
   for (const k of ["q", ...keys]) if (save[k]) form[k].value = save[k];
   pick(named ?? save.group ?? ""); shown = save.shown ?? step;
   address(); open(keys.some(k => form[k].value)); find();
   history.scrollRestoration = "manual";
-  const back = () => { if (save.y) scrollTo(0, save.y); };
-  const wanted = hash === "q";
-  if (wanted) form.q.focus(); else { back(); document.fonts.ready.then(back); }
+  // A link to a search, a stage or a group lands on the cards, not on the introduction above them.
+  const wanted = hash === "q", land = hash || named;
+  const back = () => { if (land) $("#latest").scrollIntoView(); if (!wanted && save.y > (land ? scrollY : 0)) scrollTo(0, save.y); };
+  if (wanted) form.q.focus({ preventScroll: true });
+  back(); document.fonts.ready.then(back);
   addEventListener("scroll", () => { clearTimeout(home.t); home.t = setTimeout(keep, 120); }, { passive: true });
   addEventListener("pagehide", keep);
 }
