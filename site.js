@@ -70,6 +70,9 @@ function home() {
 }
 
 function person() {
+  // The page's own address opens a view. This only tells screen readers which one is open.
+  const views = $$(".views a"), mark = () => views.forEach(a => (a.hash === "#claims") === (location.hash === "#claims") ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  addEventListener("hashchange", mark); mark();
   const cells = $$(".mini a"), rows = $$(".matters li"), title = $("#list");
   if (!cells.length) return;  // One matter needs no stage picker.
   const draw = () => {

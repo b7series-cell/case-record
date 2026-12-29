@@ -80,12 +80,20 @@ select{display:block;width:100%;margin-top:.15rem;color:var(--ink);padding:0 .8r
 .matter main>.who{margin:.9rem 0 1.1rem;--face:4rem}.matter h1{margin-top:.25rem}
 .matter section,.about section{padding:1rem 1.1rem;margin-top:.75rem}section p+p{margin-top:.6rem}.matter section>h2,.about section>h2{margin-bottom:.5rem}.about h3{margin:1.1rem 0 .3rem}
 .steps li{padding:.75rem 0;border-top:1px solid var(--line)}.steps li:first-child,.srcs li:first-child{border-top:0}.steps time{font-weight:650}
-.srcs li{border-top:1px solid var(--line);padding:.3rem 0 .6rem}.srcs a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}.srcs>li>.quiet{display:block;margin-top:-.45rem}
+.srcs li{border-top:1px solid var(--line);padding:.3rem 0 .6rem}.srcs a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding-block:.35rem}.srcs>li>.quiet{display:block;margin-top:-.45rem}
 ol.srcs{list-style:decimal;padding-left:1.6rem}.credits>li>.quiet{margin-top:0}.credits li{padding-top:.6rem}
 .cite{white-space:nowrap}sup a,.cite a,a.cite{display:inline-block;padding:.35rem .3rem;margin:-.35rem 0;font-size:.875rem}
 .total{display:flex;flex-wrap:wrap;gap:.1rem .8rem;font-size:.9375rem;color:var(--quiet)}.total b{color:var(--ink);font-weight:800}.total span{white-space:nowrap}
 .matter main>.total{margin-top:.75rem;padding:1rem 1.1rem}
 .stages dt{font-weight:800;margin-top:.8rem}.stages dd{color:var(--quiet)}
+
+/* Claims checked: the address opens the view. Verdicts are words in a box, never a case symbol. */
+.views{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:-.75rem 0 1.5rem}.views a{min-height:3rem;display:grid;place-items:center;text-align:center;border:1px solid var(--edge);border-radius:.8rem;background:var(--card);font-weight:650;text-decoration:none}
+body:not(:has(#claims:target)) .views a:first-child,body:has(#claims:target) .views a:last-child{background:var(--ink);color:var(--bg);border-color:var(--ink);text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:2px}
+#claims:not(:target),body:has(#claims:target) #cases{display:none}#cases,#claims{scroll-margin-top:5rem}
+#claims>p{margin-top:.4rem}#claims>p a{display:inline-flex;align-items:center;min-height:44px}.checked{display:grid;gap:.75rem;margin-top:.6rem}#claims>h3{margin-top:1.5rem}
+.claim{padding:1rem 1.1rem;background:var(--card);border-radius:16px;box-shadow:var(--shadow)}.claim h3{margin-top:.7rem}.claim h4{margin-top:.9rem;font-size:1rem;font-weight:750}
+.verdict{display:inline-block;border:2px solid var(--ink);border-radius:.4rem;padding:.15rem .65rem;font-weight:800;font-stretch:112%}
 
 /* People */
 #names{margin:1rem 0 .5rem}
