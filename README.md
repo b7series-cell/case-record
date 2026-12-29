@@ -1,4 +1,4 @@
-# Case Record
+# Last We Heard
 
 A plain website that shows where misconduct matters involving U.S. presidents, vice presidents, cabinet members, members of Congress, candidates for those offices, and governors stand, newest first. It covers every party under the same rules.
 

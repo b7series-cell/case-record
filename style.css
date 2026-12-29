@@ -129,3 +129,6 @@ h1{font-size:2.375rem}header,main,.wrap,footer{padding-inline:1.5rem}.home main{
 @media(min-width:78rem){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){a,button{transition:opacity .12s}a:not(.cover):active,button:active,.cover:active strong{opacity:.6}}
 @media(forced-colors:active){i.pending,i.finding,i.cleared,i.office,.card,.hero{forced-color-adjust:none}}
+.logo .brand{gap:.4rem;line-height:1;white-space:nowrap;font-size:1.0625rem}.logo .brand svg{height:2.1rem;width:auto;flex:none}.logo .brand small{display:block;margin-top:.2rem;font-size:.75rem;font-weight:650;font-stretch:100%;color:var(--quiet)}
+@media(max-width:26rem){.logo{gap:.25rem}.logo nav a{padding:0 .4rem}.logo .brand{font-size:.9375rem;gap:.3rem}.logo .brand svg{height:1.9rem}}
+@media(max-width:23.4rem){.logo .brand{font-size:.8125rem}.logo .brand svg{height:1.7rem}.logo nav a{padding:0 .3rem;font-size:.9375rem}}
