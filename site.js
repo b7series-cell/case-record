@@ -70,6 +70,8 @@ function home() {
 }
 
 function person() {
+  // One claim closes when another opens, which can push the new one off the top of the screen.
+  $$(".claim details").forEach(d => d.addEventListener("toggle", () => { if (d.open && d.getBoundingClientRect().top < 0) d.scrollIntoView(); }));
   // The page's own address opens a view. This only tells screen readers which one is open.
   const views = $$(".views a"), mark = () => views.forEach(a => (a.hash === "#claims") === (location.hash === "#claims") ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
   addEventListener("hashchange", mark); mark();
