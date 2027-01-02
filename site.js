@@ -4,7 +4,18 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const memory = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) ?? localStorage.getItem(k)); } catch { return null; } }, set(box, k, v) { try { box().setItem(k, JSON.stringify(v)); } catch { /* not saved */ } } };
 const split = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
+function news() {
+  // Phones start with three rows. Without this script all five show.
+  const box = $(".feed"), rows = $$("li", box), more = $("#all-new");
+  if (rows.length < 4) return;
+  more.textContent = `Show ${rows.length - 3} more`;
+  more.hidden = false;
+  box.classList.add("short");
+  more.addEventListener("click", () => { box.classList.toggle("short"); more.hidden = true; $("a", rows[3]).focus({ preventScroll: true }); });
+}
+
 function home() {
+  news();
   const form = $("#find"), said = $("#said"), more = $("#more"), cards = $$(".card").map(el => ({ el, items: $$(".case li", el) })), rows = cards.flatMap(c => c.items), groups = $$(".groups button"), list = $(".cards"), step = 20, keys = ["stage", "office", "state", "party"];
   const named = new URLSearchParams(location.search).get("group"), hash = location.hash.slice(1);
   let save = memory.get("board") ?? {}, group, shown;
